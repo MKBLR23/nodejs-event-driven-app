@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Live event-driven commerce system dashboard">
+  <title>Eventline — Live Commerce Console</title>
+  <link rel="stylesheet" href="/dashboard-assets/dashboard.css">
+  <script defer src="/dashboard-assets/dashboard.js"></script>
+</head>
+<body>
+  <div class="ambient ambient-one"></div>
+  <div class="ambient ambient-two"></div>
+
+  <header class="topbar">
+    <a class="brand" href="/dashboard" aria-label="Eventline dashboard">
+      <span class="brand-mark" aria-hidden="true">
+        <span></span><span></span><span></span>
+      </span>
+      <span>
+        <strong>EVENTLINE</strong>
+        <small>commerce systems console</small>
+      </span>
+    </a>
+
+    <div class="system-status">
+      <span class="connection-pill" id="connection-pill">
+        <span class="status-dot"></span>
+        <span id="connection-label">Connecting</span>
+      </span>
+      <span class="clock" id="clock">--:--:--</span>
+    </div>
+  </header>
+
+  <main class="shell">
+    <section class="hero">
+      <div>
+        <p class="eyebrow">Live architecture lab</p>
+        <h1>Watch an order become <em>an event.</em></h1>
+        <p class="hero-copy">Create an order, then follow it across Kafka topics, BullMQ workers, inventory, payments, and analytics as the system reacts.</p>
+      </div>
+      <div class="hero-meta">
+        <div><span>Application</span><strong id="app-id">—</strong></div>
+        <div><span>Environment</span><strong id="environment">—</strong></div>
+        <div><span>Uptime</span><strong id="uptime">—</strong></div>
+      </div>
+    </section>
+
+    <section class="metric-strip" aria-label="System metrics">
+      <article class="metric-card coral">
+        <div class="metric-icon">EV</div>
+        <div><span>Events published</span><strong id="metric-events">0</strong><small id="metric-event-types">0 event types</small></div>
+      </article>
+      <article class="metric-card blue">
+        <div class="metric-icon">JQ</div>
+        <div><span>Jobs completed</span><strong id="metric-jobs">0</strong><small id="metric-failed">0 failed</small></div>
+      </article>
+      <article class="metric-card lime">
+        <div class="metric-icon">ms</div>
+        <div><span>Average job time</span><strong id="metric-latency">—</strong><small id="metric-p95">p95 —</small></div>
+      </article>
+      <article class="metric-card violet">
+        <div class="metric-icon">WS</div>
+        <div><span>Live connections</span><strong id="metric-clients">0</strong><small>WebSocket clients</small></div>
+      </article>
+    </section>
+
+    <div class="workspace-grid">
+      <section class="panel order-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="section-index">01 / Produce</p>
+            <h2>Create an order</h2>
+          </div>
+          <span class="method-badge">POST /api/orders</span>
+        </div>
+
+        <form id="order-form">
+          <div class="field-row">
+            <label>
+              <span>Customer ID</span>
+              <input id="customer-id" name="customerId" value="customer-demo" required autocomplete="off">
+            </label>
+            <label>
+              <span>Currency</span>
+              <select id="currency" name="currency">
+                <option value="USD">USD</option>
+                <option value="EUR">EUR</option>
+                <option value="GBP">GBP</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="items-heading">
+            <span>Line items</span>
+            <button class="text-button" id="add-item" type="button">+ Add item</button>
+          </div>
+          <div id="items" class="items-list"></div>
+
+          <div class="order-footer">
+            <div class="order-total">
+              <span>Order total</span>
+              <strong><small id="total-currency">$</small><span id="order-total">0.00</span></strong>
+            </div>
+            <button class="primary-button" id="submit-order" type="submit">
+              <span>Publish order</span>
+              <span class="button-arrow" aria-hidden="true">→</span>
+            </button>
+          </div>
+          <div class="form-message" id="form-message" role="status" aria-live="polite"></div>
+        </form>
+      </section>
+
+      <section class="panel event-panel">
+        <div class="panel-heading">
+          <div>
+            <p class="section-index">02 / Observe</p>
+            <h2>Event stream</h2>
+          </div>
+          <button class="text-button" id="clear-events" type="button">Clear log</button>
+        </div>
+        <div class="event-log" id="event-log" aria-live="polite">
+          <div class="empty-state" id="event-empty">
+            <span class="empty-pulse"></span>
+            <strong>Waiting for system activity</strong>
+            <p>Create an order to see events and jobs arrive here.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel flow-panel">
+      <div class="panel-heading">
+        <div>
+          <p class="section-index">03 / Understand</p>
+          <h2>How the event travels</h2>
+        </div>
+        <div class="legend"><span></span> Flashes when active</div>
+      </div>
+
+      <div class="flow-canvas" aria-label="Event-driven order processing flow">
+        <div class="flow-node producer" id="flow-api" data-stage="API">
+          <span class="node-number">01</span><small>Producer</small><strong>Order API</strong><code>HTTP 202</code>
+        </div>
+        <div class="connector horizontal"><span>publish</span></div>
+        <div class="flow-node broker" id="flow-orders" data-stage="orders">
+          <span class="node-number">02</span><small>Kafka topic</small><strong>orders</strong><code>order.created</code>
+        </div>
+        <div class="connector horizontal branch"><span>fan out</span></div>
+        <div class="flow-branches">
+          <div class="branch-row">
+            <div class="flow-node queue" id="flow-order-queue"><small>BullMQ</small><strong>order-processing</strong><code>process-order</code></div>
+            <div class="flow-node consumer" id="flow-analytics"><small>Consumer</small><strong>Analytics</strong><code>window aggregate</code></div>
+          </div>
+          <div class="branch-row">
+            <div class="flow-node queue" id="flow-payment"><small>BullMQ</small><strong>payment-processing</strong><code>payment.completed</code></div>
+            <div class="flow-node queue" id="flow-inventory"><small>BullMQ</small><strong>inventory-update</strong><code>inventory.updated</code></div>
+          </div>
+          <div class="branch-row single">
+            <div class="flow-node consumer" id="flow-notifications"><small>WebSocket</small><strong>Notification</strong><code>push to customer</code></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="data-grid">
+      <section class="panel inventory-panel">
+        <div class="panel-heading">
+          <div><p class="section-index">04 / State</p><h2>Inventory</h2></div>
+          <span class="refresh-label"><span></span> Live</span>
+        </div>
+        <div class="inventory-grid" id="inventory-grid">
+          <div class="skeleton"></div><div class="skeleton"></div><div class="skeleton"></div>
+        </div>
+      </section>
+
+      <section class="panel queue-panel">
+        <div class="panel-heading">
+          <div><p class="section-index">05 / Work</p><h2>Queue depth</h2></div>
+          <span class="refresh-label">2s refresh</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Queue</th><th>Waiting</th><th>Active</th><th>Done</th><th>Failed</th></tr></thead>
+            <tbody id="queue-body"><tr><td colspan="5" class="table-empty">No queues discovered yet.</td></tr></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <section class="panel recent-panel">
+      <div class="panel-heading">
+        <div><p class="section-index">06 / Read model</p><h2>Recent orders</h2></div>
+        <span class="method-badge neutral">GET /api/orders</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Order</th><th>Customer</th><th>Items</th><th>Total</th><th>Status</th><th>Created</th></tr></thead>
+          <tbody id="orders-body"><tr><td colspan="6" class="table-empty">No orders yet. Publish one above.</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <span>EVENTLINE / local learning environment</span>
+    <span>Kafka · BullMQ · Redis · WebSocket</span>
+  </footer>
+</body>
+</html>
